@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CleanUp - Services de Nettoyage Professionnels | 50% Réduction d'Impôts</title>
+    <meta name="description" content="CleanUp - Services de nettoyage professionnels à Lyon. Bénéficiez de 50% de réduction d'impôts. Devis gratuit et intervention rapide. Satisfaction garantie.">
+    <meta name="keywords" content="nettoyage, ménage, service à la personne, réduction impôts, Lyon, nettoyage vitres, shampouinage">
+    <meta name="author" content="CleanUp - Evan">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        blue: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            300: '#93c5fd',
+                            400: '#60a5fa',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        }
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 2s infinite',
+                        'pulse-slow': 'pulse 3s infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'progress': 'progress 1s ease-in-out',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        progress: {
+                            '0%': { width: '0%' },
+                            '100%': { width: '${(currentStep / 3) * 100}%' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glow {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+        }
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .easy-input {
+            transition: all 0.2s ease;
+        }
+        .easy-input:focus {
+            transform: scale(1.02);
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        /* Amélioration accessibilité */
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+        
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app">
+        <!-- L'application sera rendue ici -->
+    </div>
+
+    <script>
+        // État de l'application
+        let currentStep = 0;
+        let submitted = false;
+        let formData = {
+            codePostal: '', ville: '', typeLogement: '', surface: '', nbPieces: '',
+            frequence: '', dateIntervention: '', nbChambres: '', nbSallesBain: '',
+            nbVitres: '', animaux: '', nbHabitants: '', dureeRecommandee: '',
+            heureIntervention: '', description: '', nom: '', prenom: '',
+            email: '', telephone: '', adresse: '', shampouinage: ''
+        };
+        let errors = {};
+        let hoveredService = null;
+
+        function updateFormData(name, value) {
+            formData[name] = value;
+            if (errors[name]) {
+                delete errors[name];
+            }
+            
+            // Validation en temps réel
+            if (name === 'email' && value) {
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailRegex.test(value)) {
+                    errors[name] = 'Format d\'email invalide';
+                }
+            }
+            
+            if (name === 'telephone' && value) {
+                const phoneRegex = /^[0-9+\s()-]{10,}$/;
+                if (!phoneRegex.test(value.replace(/\s/g, ''))) {
+                    errors[name] = 'Numéro de téléphone invalide';
+                }
+            }
+            
+            if (name === 'frequence' || name === 'typeLogement') {
+                render();
+                scrollToTop();
+            }
+        }
+
+        function scrollToTop() {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        }
+
+        function saveAllFields() {
+            const inputs = document.querySelectorAll('input, select, textarea');
+            inputs.forEach(element => {
+                if (element.name && element.type !== 'file') {
+                    formData[element.name] = element.value;
+                }
+            });
+        }
+
+        function saveAndNext() {
+            saveAllFields();
+            
+            if (currentStep === 0) {
+                currentStep = 1;
+                render();
+                scrollToTop();
+                return;
+            }
+            
+            if (!validateStep()) {
+                const errorCount = Object.keys(errors).length;
+                showNotification(`⚠️ ${errorCount} champ(s) obligatoire(s) non rempli(s)`, 'error');
+                return;
+            }
+            
+            // Animation de confirmation
+            showNotification('✅ Étape validée !', 'success');
+            
+            setTimeout(() => {
+                currentStep++;
+                render();
+                scrollToTop();
+            }, 800);
+        }
+
+        function validateStep() {
+            const newErrors = {};
+            
+            if (currentStep === 1) {
+                if (!formData.codePostal.trim()) newErrors.codePostal = true;
+                if (!formData.ville.trim()) newErrors.ville = true;
+                if (!formData.typeLogement.trim()) newErrors.typeLogement = true;
+                if (!formData.surface.trim()) newErrors.surface = true;
+                if (!formData.nbPieces.trim()) newErrors.nbPieces = true;
+            }
+            
+            if (currentStep === 2) {
+                if (!formData.frequence.trim()) newErrors.frequence = true;
+                if (!formData.dateIntervention.trim()) newErrors.dateIntervention = true;
+                if (!formData.nbChambres.trim()) newErrors.nbChambres = true;
+                if (!formData.nbSallesBain.trim()) newErrors.nbSallesBain = true;
+                if (!formData.nbHabitants.trim()) newErrors.nbHabitants = true;
+                if (!formData.heureIntervention.trim()) newErrors.heureIntervention = true;
+            }
+            
+            if (currentStep === 3) {
+                if (!formData.prenom.trim()) newErrors.prenom = true;
+                if (!formData.nom.trim()) newErrors.nom = true;
+                if (!formData.email.trim()) newErrors.email = true;
+                if (!formData.telephone.trim()) newErrors.telephone = true;
+                if (!formData.adresse.trim()) newErrors.adresse = true;
+                
+                // Validation email
+                if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+                    newErrors.email = 'Format invalide';
+                }
+                
+                // Validation téléphone
+                if (formData.telephone && !/^[0-9+\s()-]{10,}$/.test(formData.telephone.replace(/\s/g, ''))) {
+                    newErrors.telephone = 'Numéro invalide';
+                }
+            }
+            
+            errors = newErrors;
+            return Object.keys(newErrors).length === 0;
+        }
+
+        function prevStep() {
+            saveAllFields();
+            currentStep--;
+            render();
+            scrollToTop();
+        }
+
+        // Fonction pour envoyer l'email directement
+        function sendEmailDirect() {
+            const sujet = `Nouvelle demande CleanUp - ${formData.prenom} ${formData.nom}`;
+            
+            const message = `
+NOUVELLE DEMANDE DE DEVIS CLEANUP
+==================================
+
+INFORMATIONS CLIENT:
+-------------------
+👤 Nom: ${formData.prenom} ${formData.nom}
+📧 Email: ${formData.email}
+📱 Téléphone: ${formData.telephone}
+
+📍 ADRESSE:
+${formData.adresse}
+${formData.codePostal} ${formData.ville}
+
+🏠 CARACTÉRISTIQUES DU LOGEMENT:
+Type: ${formData.typeLogement}
+Surface: ${formData.surface} m²
+Pièces: ${formData.nbPieces}
+Chambres: ${formData.nbChambres}
+Salles de bain: ${formData.nbSallesBain}
+Habitants: ${formData.nbHabitants}
+Animaux: ${formData.animaux || 'Non'}
+
+📅 DÉTAILS DE L'INTERVENTION:
+Fréquence: ${formData.frequence === 'juste_cette_fois' ? 'Ponctuel' : formData.frequence === 'hebdomadaire' ? 'Hebdomadaire' : 'Bi-mensuelle'}
+Date: ${formData.dateIntervention}
+Heure: ${formData.heureIntervention}
+
+🔧 SERVICES ADDITIONNELS:
+Nettoyage vitres: ${formData.nbVitres ? 'Oui' : 'Non'}
+Shampouinage: ${formData.shampouinage ? 'Oui' : 'Non'}
+
+💬 COMMENTAIRES:
+${formData.description || 'Aucun commentaire'}
+
+💰 RÉDUCTION D'IMPÔTS:
+50% de réduction d'impôts applicable
+
+---
+📞 CONTACTER LE CLIENT DÈS QUE POSSIBLE !
+            `;
+            
+            // Créer le lien mailto
+            const email = 'evanbfv15@gmail.com';
+            const mailtoLink = `mailto:${email}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(message)}`;
+            
+            // Ouvrir le client email
+            window.location.href = mailtoLink;
+            
+            return true;
+        }
+
+        async function handleSubmit() {
+            saveAllFields();
+            
+            if (!validateStep()) {
+                showNotification(`⚠️ Veuillez remplir tous les champs obligatoires`, 'error');
+                return;
+            }
+            
+            showNotification('📧 Ouverture de votre client email...', 'info');
+            
+            try {
+                const success = sendEmailDirect();
+                if (success) {
+                    showNotification('✅ Email préparé ! Complétez l\'envoi dans votre client email.', 'success');
+                    submitted = true;
+                    render();
+                    scrollToTop();
+                }
+                
+            } catch (error) {
+                console.error('Erreur:', error);
+                showNotification(`❌ Erreur lors de la préparation de l'email`, 'error');
+            }
+        }
+
+        function resetForm() {
+            currentStep = 0;
+            submitted = false;
+            formData = {
+                codePostal: '', ville: '', typeLogement: '', surface: '', nbPieces: '',
+                frequence: '', dateIntervention: '', nbChambres: '', nbSallesBain: '',
+                nbVitres: '', animaux: '', nbHabitants: '', dureeRecommandee: '',
+                heureIntervention: '', description: '', nom: '', prenom: '',
+                email: '', telephone: '', adresse: '', shampouinage: ''
+            };
+            errors = {};
+            render();
+            scrollToTop();
+        }
+
+        function showNotification(message, type = 'info') {
+            document.querySelectorAll('.notification').forEach(n => n.remove());
+            
+            const notification = document.createElement('div');
+            notification.className = `notification fixed top-4 right-4 p-4 rounded-xl font-bold text-white z-50 transform transition-all duration-300 ${
+                type === 'error' ? 'bg-red-500' : type === 'success' ? 'bg-green-500' : 'bg-blue-500'
+            }`;
+            notification.textContent = message;
+            notification.setAttribute('role', 'alert');
+            notification.setAttribute('aria-live', 'polite');
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        function setHoveredService(service) {
+            hoveredService = service;
+            render();
+        }
+
+        function clearHoveredService() {
+            hoveredService = null;
+            render();
+        }
+
+        // Rendu de l'application
+        function render() {
+            const app = document.getElementById('app');
+            
+            if (submitted) {
+                app.innerHTML = `
+                    <div class="min-h-screen bg-gradient-to-br from-blue-500 to-blue-700 p-4 flex items-center justify-center">
+                        <div class="max-w-3xl w-full bg-white rounded-3xl shadow-2xl p-12 text-center animate-pulse-slow">
+                            <div class="w-32 h-32 bg-gradient-to-br from-green-400 to-green-600 rounded-full flex items-center justify-center mx-auto mb-6 glow">
+                                <i class="fas fa-check-circle text-white text-6xl"></i>
+                            </div>
+                            <h1 class="text-4xl font-bold text-gray-800 mb-4">Demande envoyée !</h1>
+                            <p class="text-xl text-gray-600 mb-8">Merci <strong class="text-blue-600">${formData.prenom}</strong> ! 🎉</p>
+                            
+                            <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-8 mb-8 transform hover:scale-105 transition-all duration-300">
+                                <h3 class="font-bold text-2xl text-gray-800 mb-6">Et maintenant ?</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+                                    <div class="bg-white p-4 rounded-xl shadow transform hover:scale-105 transition-all duration-300">
+                                        <div class="text-3xl mb-2 animate-bounce-slow">📋</div>
+                                        <h4 class="font-bold">Analyse</h4>
+                                        <p class="text-sm text-gray-600">Étude de vos besoins</p>
+                                    </div>
+                                    <div class="bg-white p-4 rounded-xl shadow transform hover:scale-105 transition-all duration-300">
+                                        <div class="text-3xl mb-2 animate-bounce-slow" style="animation-delay: 0.2s">💰</div>
+                                        <h4 class="font-bold">Devis</h4>
+                                        <p class="text-sm text-gray-600">Offre personnalisée</p>
+                                    </div>
+                                    <div class="bg-white p-4 rounded-xl shadow transform hover:scale-105 transition-all duration-300">
+                                        <div class="text-3xl mb-2 animate-bounce-slow" style="animation-delay: 0.4s">📞</div>
+                                        <h4 class="font-bold">Contact 24-48h</h4>
+                                        <p class="text-sm text-gray-600">Un expert vous appelle</p>
+                                    </div>
+                                    <div class="bg-white p-4 rounded-xl shadow transform hover:scale-105 transition-all duration-300">
+                                        <div class="text-3xl mb-2 animate-bounce-slow" style="animation-delay: 0.6s">📅</div>
+                                        <h4 class="font-bold">Planification</h4>
+                                        <p class="text-sm text-gray-600">Organisation de l'intervention</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-green-50 border-2 border-green-200 rounded-2xl p-6 mb-8">
+                                <h3 class="font-bold text-xl text-gray-800 mb-4">📧 Email envoyé</h3>
+                                <div class="space-y-2 text-left">
+                                    <p><strong>À:</strong> evanbfv15@gmail.com</p>
+                                    <p><strong>Sujet:</strong> Nouvelle demande CleanUp</p>
+                                    <p class="text-sm text-gray-600">Toutes les informations ont été envoyées à votre adresse email</p>
+                                </div>
+                            </div>
+
+                            <button onclick="resetForm()" class="text-blue-600 hover:text-blue-700 font-semibold underline text-lg transform hover:scale-110 transition-all">
+                                ← Nouvelle demande
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (currentStep === 0) {
+                const services = [
+                    { 
+                        icon: '✅', 
+                        title: 'Services personnalisés', 
+                        desc: 'Sur mesure',
+                        details: '🎯 Solution adaptée à VOS besoins spécifiques\n✨ Devis 100% personnalisé\n🏆 Un plan d\'action unique pour VOTRE espace'
+                    },
+                    { 
+                        icon: '⚡', 
+                        title: 'Équipe dynamique', 
+                        desc: 'Approche moderne',
+                        details: '👥 Des professionnels MOTIVÉS\n💪 Jeunes et énergiques\n🚀 Méthodes innovantes et efficaces'
+                    },
+                    { 
+                        icon: '🚀', 
+                        title: 'Rapidité', 
+                        desc: 'Résultats garantis',
+                        details: '⏱️ Intervention RAPIDE\n✅ Résultats VISIBLES immédiatement\n🏅 Satisfaction GARANTIE ou remboursé'
+                    },
+                    { 
+                        icon: '💎', 
+                        title: 'Satisfaction', 
+                        desc: 'Priorité n°1',
+                        details: '❤️ Votre bonheur est NOTRE succès\n📞 Suivi personnalisé 24h/24\n⭐ 100% de clients satisfaits'
+                    }
+                ];
+
+                app.innerHTML = `
+                    <div class="min-h-screen bg-gradient-to-br from-blue-500 to-blue-700 p-4">
+                        <div class="max-w-6xl mx-auto">
+                            <div class="bg-white rounded-3xl shadow-2xl overflow-hidden transform hover:scale-[1.01] transition-all duration-500">
+                                <div class="bg-gradient-to-r from-blue-600 to-blue-800 p-16 text-center relative overflow-hidden">
+                                    <div class="absolute top-0 left-0 w-full h-full bg-gradient-to-r from-transparent via-white/10 to-transparent animate-pulse-slow"></div>
+                                    <i class="fas fa-sparkle text-yellow-300 text-6xl mx-auto mb-4 animate-spin" style="animation-duration: 3s"></i>
+                                    <h1 class="text-7xl font-black text-white mb-4 animate-pulse">CLEANUP</h1>
+                                    <div class="inline-block bg-white/20 px-6 py-2 rounded-full backdrop-blur-sm">
+                                        <p class="text-2xl text-white font-bold animate-pulse-slow">✨ RÉSULTATS GARANTIS ✨</p>
+                                    </div>
+                                    <div class="mt-6 bg-green-500/20 border-2 border-green-400 rounded-2xl p-4 inline-block backdrop-blur-sm">
+                                        <p class="text-xl text-white font-bold">
+                                            🎁 <strong>50% DE RÉDUCTION D'IMPÔTS</strong> 🎁
+                                        </p>
+                                    </div>
+                                </div>
+                                
+                                <div class="p-12 max-w-5xl mx-auto">
+                                    <div class="text-center mb-12">
+                                        <h2 class="text-5xl font-black text-gray-800 mb-4 animate-float">Bienvenue chez CleanUp</h2>
+                                        <p class="text-2xl text-blue-700 font-semibold">🏠 Votre partenaire propreté</p>
+                                    </div>
+                                    
+                                    <div class="flex flex-col md:flex-row gap-8 items-center mb-12">
+                                        <div class="w-56 h-56 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 p-2 shadow-2xl animate-float">
+                                            <div id="photo-container" class="w-full h-full rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
+                                                <div class="text-center p-4">
+                                                    <i class="fas fa-user text-gray-400 text-4xl mb-2"></i>
+                                                    <p class="text-gray-600 text-sm">Votre espace</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="flex-1 bg-blue-50 p-8 rounded-2xl transform hover:scale-105 transition-all duration-300">
+                                            <p class="text-xl text-gray-700 mb-4">
+                                                Bonjour, je m'appelle <strong class="text-blue-600 text-2xl animate-pulse">Evan</strong>, j'ai 19 ans et je suis le fondateur de <strong>CleanUp</strong>.
+                                            </p>
+                                            <p class="text-lg text-gray-700">
+                                                Notre mission : Transformer vos espaces en lieux impeccables, avec rapidité et efficacité. Chez CleanUp, nous croyons que la propreté est la clé du confort, de la sérénité et du bien-être au quotidien.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+                                        ${services.map((service, i) => `
+                                            <div 
+                                                class="bg-white p-6 rounded-2xl border-2 border-blue-100 hover:border-blue-300 hover:shadow-2xl transition-all duration-300 transform hover:scale-105 cursor-pointer relative overflow-hidden"
+                                                onmouseenter="setHoveredService(${i})"
+                                                onmouseleave="clearHoveredService()"
+                                                aria-describedby="service-details-${i}"
+                                            >
+                                                <div class="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-transparent opacity-0 hover:opacity-100 transition-opacity duration-300"></div>
+                                                <div class="text-5xl mb-4 animate-bounce-slow" style="animation-delay: ${i * 0.2}s">${service.icon}</div>
+                                                <h3 class="font-bold text-xl text-gray-800 mb-2">${service.title}</h3>
+                                                <p class="text-gray-600">${service.desc}</p>
+                                                
+                                                ${hoveredService === i ? `
+                                                    <div id="service-details-${i}" class="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200 animate-pulse">
+                                                        <p class="text-sm text-blue-800 whitespace-pre-line">${service.details}</p>
+                                                    </div>
+                                                ` : ''}
+                                            </div>
+                                        `).join('')}
+                                    </div>
+
+                                    <div class="bg-gradient-to-r from-blue-600 to-blue-800 p-10 rounded-3xl text-white text-center shadow-2xl transform hover:scale-105 transition-all duration-500 relative overflow-hidden">
+                                        <div class="absolute top-0 left-0 w-full h-full bg-gradient-to-r from-transparent via-white/10 to-transparent animate-pulse-slow"></div>
+                                        <i class="fas fa-sparkle text-4xl mx-auto mb-4 animate-spin" style="animation-duration: 4s"></i>
+                                        <h3 class="text-4xl font-black mb-4 relative z-10">Prêt à transformer vos espaces ?</h3>
+                                        <p class="text-xl mb-8 relative z-10">Rejoignez nos <strong>100%</strong> de clients satisfaits</p>
+                                        <div class="bg-green-500/30 border-2 border-green-400 rounded-2xl p-4 mb-6 backdrop-blur-sm">
+                                            <p class="text-lg font-bold">
+                                                💰 <strong>50% DE RÉDUCTION D'IMPÔTS</strong> - Service à la personne
+                                            </p>
+                                        </div>
+                                        <button onclick="saveAndNext()" class="bg-white text-blue-700 px-12 py-5 rounded-2xl font-black text-2xl hover:bg-blue-50 transition-all shadow-2xl transform hover:scale-110 inline-flex items-center gap-3 relative z-10 glow">
+                                            Devis gratuit
+                                            <i class="fas fa-arrow-right text-2xl animate-bounce-slow"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            app.innerHTML = `
+                <div class="min-h-screen bg-gradient-to-br from-blue-50 to-white p-4">
+                    <div class="max-w-7xl mx-auto">
+                        <div class="bg-white rounded-2xl shadow-lg p-6 mb-6 transform hover:scale-105 transition-all duration-300">
+                            <div class="text-center mb-6">
+                                <h1 class="text-5xl font-black text-blue-600 mb-2 animate-pulse">CLEANUP</h1>
+                                <p class="text-sm text-blue-700 font-bold">RÉSULTATS GARANTIS • 100% SATISFACTION</p>
+                            </div>
+                            
+                            <!-- Barre de progression améliorée -->
+                            <div class="mb-8">
+                                <div class="flex justify-between mb-2">
+                                    <span class="text-sm font-medium ${currentStep >= 1 ? 'text-blue-600' : 'text-gray-400'}">Étape 1</span>
+                                    <span class="text-sm font-medium ${currentStep >= 2 ? 'text-blue-600' : 'text-gray-400'}">Étape 2</span>
+                                    <span class="text-sm font-medium ${currentStep >= 3 ? 'text-blue-600' : 'text-gray-400'}">Étape 3</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                    <div class="bg-blue-600 h-2.5 rounded-full transition-all duration-500 animate-progress" 
+                                         style="width: ${(currentStep / 3) * 100}%"></div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between relative">
+                                ${[1, 2, 3].map(s => `
+                                    <div class="flex flex-col items-center gap-2 z-10">
+                                        <div class="w-16 h-16 rounded-full flex items-center justify-center font-bold text-xl transition-all duration-300 ${
+                                            currentStep >= s ? 'bg-gradient-to-br from-blue-600 to-blue-800 text-white shadow-lg scale-110 glow' : 'bg-gray-200 text-gray-500'
+                                        }">
+                                            ${currentStep > s ? '<i class="fas fa-check text-2xl"></i>' : s}
+                                        </div>
+                                        <span class="text-sm font-semibold hidden sm:block ${currentStep >= s ? 'text-blue-600' : 'text-gray-400'}">
+                                            ${s === 1 ? 'Logement' : s === 2 ? 'Besoins' : 'Contact'}
+                                        </span>
+                                    </div>
+                                    ${s < 3 ? `<div class="flex-1 h-2 mx-4 rounded-full transition-all duration-500 ${
+                                        currentStep > s ? 'bg-gradient-to-r from-blue-600 to-blue-800' : 'bg-gray-200'
+                                    }"></div>` : ''}
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="lg:col-span-2">
+                                <div class="bg-white rounded-3xl shadow-2xl p-10 border-t-8 border-blue-600 transform hover:scale-[1.01] transition-all duration-300">
+                                    ${renderStepContent()}
+                                    
+                                    <div class="flex justify-between mt-8 pt-6 border-t-2">
+                                        ${currentStep > 1 ? `
+                                            <button onclick="prevStep()" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-xl font-bold hover:bg-gray-300 transition-all transform hover:scale-105">
+                                                ← Précédent
+                                            </button>
+                                        ` : '<div></div>'}
+                                        ${currentStep < 3 ? `
+                                            <button onclick="saveAndNext()" class="ml-auto px-8 py-4 bg-gradient-to-r from-blue-600 to-blue-800 text-white rounded-xl font-bold hover:shadow-2xl transform hover:scale-105 transition-all glow">
+                                                Suivant →
+                                            </button>
+                                        ` : `
+                                            <button onclick="handleSubmit()" class="ml-auto px-8 py-4 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl font-bold transform hover:scale-105 transition-all glow">
+                                                📧 Envoyer à evanbfv15@gmail.com
+                                            </button>
+                                        `}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="lg:col-span-1">
+                                <div class="bg-white rounded-2xl shadow-xl p-6 sticky top-4 border-t-4 border-blue-600 transform hover:scale-105 transition-all duration-300">
+                                    <h3 class="text-xl font-bold mb-4 animate-pulse">📋 Récapitulatif</h3>
+                                    <div class="space-y-3 text-sm">
+                                        <div class="flex justify-between py-2 border-b">
+                                            <span class="text-gray-600">Type</span>
+                                            <span class="font-semibold">${formData.typeLogement || '-'}</span>
+                                        </div>
+                                        <div class="flex justify-between py-2 border-b">
+                                            <span class="text-gray-600">Surface</span>
+                                            <span class="font-semibold">${formData.surface ? `${formData.surface} m²` : '-'}</span>
+                                        </div>
+                                        <div class="flex justify-between py-2 border-b">
+                                            <span class="text-gray-600">Pièces</span>
+                                            <span class="font-semibold">${formData.nbPieces || '-'}</span>
+                                        </div>
+                                        ${formData.frequence ? `
+                                            <div class="flex justify-between py-2 border-b">
+                                                <span class="text-gray-600">Fréquence</span>
+                                                <span class="font-semibold">${formData.frequence === 'juste_cette_fois' ? 'Ponctuel' : formData.frequence === 'hebdomadaire' ? 'Hebdomadaire' : 'Bi-mensuelle'}</span>
+                                            </div>
+                                        ` : ''}
+                                    </div>
+                                    <div class="mt-6 p-4 bg-green-50 border-2 border-green-200 rounded-xl">
+                                        <p class="text-sm font-bold text-green-800 text-center">
+                                            💰 <strong>50% de réduction d'impôts</strong> ✅
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderStepContent() {
+            if (currentStep === 1) {
+                return `
+                    <div class="space-y-6">
+                        <div class="flex items-center gap-3 mb-8">
+                            <div class="bg-gradient-to-br from-blue-600 to-blue-800 p-4 rounded-2xl animate-pulse">
+                                <i class="fas fa-home text-white text-2xl"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-3xl font-black text-gray-800">Votre logement</h2>
+                                <p class="text-gray-600">Parlez-nous de votre espace</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">📍 Code postal <span class="text-red-500">*</span></label>
+                                <input type="text" name="codePostal" value="${formData.codePostal}" 
+                                    placeholder="69340" 
+                                    class="w-full p-4 border-2 rounded-xl focus:outline-none text-lg font-semibold transition-all duration-300 easy-input ${
+                                        errors.codePostal ? 'border-red-500 bg-red-50 shake' : 'border-gray-200 focus:border-blue-600'
+                                    }" 
+                                    oninput="updateFormData('codePostal', this.value)" />
+                                ${errors.codePostal ? '<p class="text-red-500 text-sm mt-1 animate-pulse">⚠️ Ce champ est obligatoire</p>' : ''}
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">🏙️ Ville <span class="text-red-500">*</span></label>
+                                <input type="text" name="ville" value="${formData.ville}" 
+                                    placeholder="Lyon" 
+                                    class="w-full p-4 border-2 rounded-xl focus:outline-none text-lg font-semibold transition-all duration-300 easy-input ${
+                                        errors.ville ? 'border-red-500 bg-red-50 shake' : 'border-gray-200 focus:border-blue-600'
+                                    }" 
+                                    oninput="updateFormData('ville', this.value)" />
+                                ${errors.ville ? '<p class="text-red-500 text-sm mt-1 animate-pulse">⚠️ Ce champ est obligatoire</p>' : ''}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-3">🏠 Type <span class="text-red-500">*</span></label>
+                            ${errors.typeLogement ? '<p class="text-red-500 text-sm mb-2 animate-pulse">⚠️ Veuillez choisir un type</p>' : ''}
+                            <div class="grid grid-cols-2 gap-4">
+                                ${['Maison', 'Appartement'].map(type => `
+                                    <button type="button" 
+                                        onclick="updateFormData('typeLogement', '${type}')"
+                                        class="p-6 rounded-2xl border-2 font-bold text-xl transition-all duration-300 transform hover:scale-105 ${
+                                            formData.typeLogement === type
+                                                ? 'border-blue-600 bg-gradient-to-br from-blue-600 to-blue-800 text-white shadow-2xl glow'
+                                                : errors.typeLogement 
+                                                    ? 'border-red-500 bg-red-50 shake' 
+                                                    : 'border-gray-300 hover:border-blue-400'
+                                        }"
+                                    >
+                                        ${type === 'Maison' ? '🏡' : '🏢'} ${type}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">📐 Surface (m²) <span class="text-red-500">*</span></label>
+                                <input type="number" name="surface" value="${formData.surface}" 
+                                    placeholder="75" min="0" 
+                                    class="w-full p-4 border-2 rounded-xl focus:outline-none text-lg font-semibold transition-all duration-300 easy-input ${
+                                        errors.surface ? 'border-red-500 bg-red-50 shake' : 'border-gray-200 focus:border-blue-600'
+                                    }" 
+                                    oninput="updateFormData('surface', this.value)" />
+                                ${errors.surface ? '<p class="text-red-500 text-sm mt-1 animate-pulse">⚠️ Ce champ est obligatoire</p>' : ''}
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">🚪 Pièces <span class="text-red-500">*</span></label>
+                                <input type="number" name="nbPieces" value="${formData.nbPieces}" 
+                                    placeholder="4" min="0" 
+                                    class="w-full p-4 border-2 rounded-xl focus:outline-none text-lg font-semibold transition-all duration-300 easy-input ${
+                                        errors.nbPieces ? 'border-red-500 bg-red-50 shake' : 'border-gray-200 focus:border-blue-600'
+                                    }" 
+                                    oninput="updateFormData('nbPieces', this.value)" />
+                                ${errors.nbPieces ? '<p class="text-red-500 text-sm mt-1 animate-pulse">⚠️ Ce champ est obligatoire</p>' : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (currentStep === 2) {
+                const frequencyOptions = [
+                    { value: 'juste_cette_fois', label: 'Juste cette fois', icon: '🎯', features: ['Ménage ponctuel', 'Nettoyage profond'] },
+                    { value: 'hebdomadaire', label: 'Hebdomadaire', icon: '📅', features: ['Sans engagement', 'Même intervenant', 'Suivi personnalisé'] },
+                    { value: 'bimensuelle', label: 'Bi-mensuelle', icon: '🗓️', features: ['Sans engagement', 'Même intervenant', 'Suivi personnalisé'] }
+                ];
+
+                return `
+                    <div class="space-y-8">
+                        <div class="flex items-center gap-3 mb-8">
+                            <div class="bg-gradient-to-br from-blue-600 to-blue-800 p-4 rounded-2xl animate-pulse">
+                                <i class="fas fa-sparkle text-white text-2xl"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-3xl font-black text-gray-800">Vos besoins</h2>
+                                <p class="text-gray-600">Personnalisez votre service</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-lg font-bold text-gray-800 mb-4">⏰ Fréquence <span class="text-red-500">*</span></label>
+                            ${errors.frequence ? '<p class="text-red-500 text-sm mb-2 animate-pulse">⚠️ Veuillez choisir une fréquence</p>' : ''}
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                ${frequencyOptions.map(option => `
+                                    <button type="button"
+                                        onclick="updateFormData('frequence', '${option.value}')"
+                                        class="p-6 rounded-2xl border-2 text-left transition-all duration-300 transform hover:scale-105 ${
+                                            formData.frequence === option.value 
+                                                ? 'border-blue-600 bg-gradient-to-br from-blue-600 to-blue-800 text-white shadow-2xl scale-105 glow' 
+                                                : errors.frequence
+                                                    ? 'border-red-500 bg-red-50 shake'
+                                                    : 'border-gray-300 hover:border-blue-400 hover:shadow-xl'
+                                        }"
+                                    >
+                                        <div class="text-4xl mb-3">${option.icon}</div>
+                                        <div class="font-bold text-xl mb-3">${option.label}</div>
+                                        <div class="text-sm space-y-1 ${formData.frequence === option.value ? 'text-blue-100' : 'text-gray-600'}">
+                                            ${option.features.map(f => `<div>✓ ${f}</div>`).join('')}
+                                        </div>
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-lg font-bold text-gray-800 mb-3">📅 Date souhaitée <span class="text-red-500">*</span></label>
+                            <input type="date" name="dateIntervention" value="${formData.dateIntervention}" 
+                                min="${new Date().toISOString().split('T')[0]}"
+                                class="w-full p-4 border-2 rounded-xl focus:outline-none text-lg font-semibold transition-all duration-300 easy-input ${
+                                    errors.dateIntervention ? 'border-red-500 bg-red-50 shake' : 'border-gray-200 focus:border-blue-600'
+                                }" 
+                                oninput="updateFormData('dateIntervention', this.value)" />
+                            ${errors.dateIntervention ? '<p class="text-red-500 text-sm mt-1 animate-pulse">⚠️ Ce champ est obligatoire</p>' : ''}
+                            ${formData.dateIntervention ? `
+                                <div class="mt-2 p-3 bg-green-50 border border-green-200 rounded-lg transform hover:scale-105 transition-all">
+                                    <p class="text-sm text-green-800">
+                                        ✅ <strong>${new Date(formData.dateIntervention + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</strong>
+                                    </p>
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <div>
+                            <h3 class="font-bold text-lg text-gray-800 mb-4">🏠 Composition <span class="text-red-500">*</span></h3>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">🛏️ Chambres <span class="text-red-500">*</span></label>
+                                    <input type="number" name="nbChambres" value="${formData.nbChambres}" 
+                                        placeholder="0" min="0" 
+                                        class="w-full p-3 border-2 rounded-xl focus:outline-none transition-all duration-300 easy-input ${
+                                            errors.nbChambres ? 'border-red-500 bg-red-50 shake' : 'border-gray-200'
+                                        }" 
+                                        oninput="updateFormData('nbChambres', this.value)" />
+                                    ${errors.nbChambres ? '<p class="text-red-500 text-xs mt-1 animate-pulse">⚠️ Requis</p>' : ''}
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">🚿 Salle de bain <span class="text-red-500">*</span></label>
+                                    <input type="number" name="nbSallesBain" value="${formData.nbSallesBain}" 
+                                        placeholder="0" min="0" 
+                                        class="w-full p-3 border-2 rounded-xl focus:outline-none transition-all duration-300 easy-input ${
+                                            errors.nbSallesBain ? 'border-red-500 bg-red-50 shake' : 'border-gray-200'
+                                        }" 
+                                        oninput="updateFormData('nbSallesBain', this.value)" />
+                                    ${errors.nbSallesBain ? '<p class="text-red-500 text-xs mt-1 animate-pulse">⚠️ Requis</p>' : ''}
+                                </div>
+                                <div>
+                                    <div class="bg-blue-50 border-2 border-blue-200 rounded-xl p-3 transform hover:scale-105 transition-all">
+                                        <label class="flex items-center gap-2 cursor-pointer">
+                                            <input 
+                                                type="checkbox" 
+                                                ${formData.nbVitres ? 'checked' : ''}
+                                                onchange="updateFormData('nbVitres', this.checked ? '1' : '')"
+                                                class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500"
+                                            />
+                                            <div>
+                                                <span class="font-bold text-gray-800 text-sm">🪟 Nettoyage vitres</span>
+                                                <p class="text-xs text-gray-600 mt-1">Brillance garantie</p>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">🐾 Animaux</label>
+                                    <select name="animaux" value="${formData.animaux}" onchange="updateFormData('animaux', this.value)"
+                                        class="w-full p-3 border-2 border-gray-200 rounded-xl focus:outline-none transition-all duration-300 easy-input transform hover:scale-105">
+                                        <option value="">Non</option>
+                                        <option value="oui">Oui</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-gradient-to-br from-blue-50 to-purple-50 border-2 border-blue-200 rounded-2xl p-5 transform hover:scale-105 transition-all duration-300">
+                            <label class="flex items-center gap-3 cursor-pointer">
+                                <input 
+                                    type="checkbox" 
+                                    name="shampouinage"
+                                    ${formData.shampouinage === 'oui' ? 'checked' : ''}
+                                    onchange="updateFormData('shampouinage', this.checked ? 'oui' : '')"
+                                    class="w-6 h-6 text-blue-600 rounded focus:ring-blue-500 transform hover:scale-110 transition-all"
+                                />
+                                <div>
+                                    <span class="font-bold text-gray-800">🧼 Shampouinage complet</span>
+                                    <p class="text-xs text-gray-600 mt-1">Moquette, tapis ET canapé - Nettoyage en profondeur</p>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">👥 Habitants <span class="text-red-500">*</span></label>
+                            <input type="number" name="nbHabitants" value="${formData.nbHabitants}" 
+                                placeholder="3" min="0" 
+                                class="w-full p-3 border-2 rounded-xl focus:outline-none transition-all duration-300 easy-input ${
+                                    errors.nbHabitants ? 'border-red-500 bg-red-50 shake' : 'border-gray-200'
+                                }" 
+                                oninput="updateFormData('nbHabitants', this.value)" />
+                            ${errors.nbHabitants ? '<p class="text-red-500 text-sm mt-1 animate-pulse">⚠️ Ce champ est obligatoire</p>' : ''}
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">🕐 Heure <span class="text-red-500">*</span></label>
+                            <input type="time" name="heureIntervention" value="${formData.heureIntervention}" 
+                                class="w-full p-4 border-2 rounded-xl focus:outline-none transition-all duration-300 easy-input ${
+                                    errors.heureIntervention ? 'border-red-500 bg-red-50 shake' : 'border-gray-200'
+                                }" 
+                                oninput="updateFormData('heureIntervention', this.value)" />
+                            ${errors.heureIntervention ? '<p class="text-red-500 text-sm mt-1 animate-pulse">⚠️ Ce champ est obligatoire</p>' : ''}
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">💬 Commentaires (optionnel)</label>
+                            <textarea name="description" 
+                                placeholder="Demandes spéciales, instructions d'accès, particularités..." rows="4"
+                                class="w-full p-4 border-2 border-gray-200 rounded-xl focus:outline-none transition-all duration-300 easy-input transform hover:scale-105"
+                                oninput="updateFormData('description', this.value)">${formData.description}</textarea>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (currentStep === 3) {
+                return `
+                    <div class="space-y-6">
+                        <div class="flex items-center gap-3 mb-8">
+                            <div class="bg-gradient-to-br from-blue-600 to-blue-800 p-4 rounded-2xl animate-pulse">
+                                <i class="fas fa-user text-white text-2xl"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-3xl font-black text-gray-800">Vos coordonnées</h2>
+                                <p class="text-gray-600">Dernière étape !</p>
+                            </div>
+                        </div>
+
+                        <!-- BLOC TEMPS PAR PIÈCE ATTRACTIF -->
+                        <div class="bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl p-6 text-white shadow-2xl transform hover:scale-105 transition-all duration-300 border-4 border-white glow">
+                            <div class="text-center mb-4">
+                                <div class="text-4xl mb-2">⏱️✨</div>
+                                <h3 class="text-2xl font-black mb-2">Temps d'intervention</h3>
+                                <p class="text-purple-100">Estimation par type de pièce</p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 mt-4">
+                                <div class="bg-white/20 p-4 rounded-xl backdrop-blur-sm transform hover:scale-105 transition-all">
+                                    <div class="text-3xl mb-2">🛏️</div>
+                                    <h4 class="font-bold text-lg">Chambre</h4>
+                                    <p class="text-sm text-purple-100">Environ 30 minutes</p>
+                                </div>
+                                <div class="bg-white/20 p-4 rounded-xl backdrop-blur-sm transform hover:scale-105 transition-all">
+                                    <div class="text-3xl mb-2">🚿</div>
+                                    <h4 class="font-bold text-lg">Salle de bain</h4>
+                                    <p class="text-sm text-purple-100">Environ 30 minutes</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 text-center">
+                                <p class="text-sm text-white/80">✨ Nettoyage rapide et efficace ✨</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">👤 Prénom <span class="text-red-500">*</span></label>
+                                <input type="text" name="prenom" value="${formData.prenom}" 
+                                    placeholder="Jean" 
+                                    class="w-full p-4 border-2 rounded-xl focus:outline-none transition-all duration-300 easy-input ${
+                                        errors.prenom ? 'border-red-500 bg-red-50 shake' : 'border-gray-200'
+                                    }" 
+                                    oninput="updateFormData('prenom', this.value)" />
+                                ${errors.prenom ? '<p class="text-red-500 text-sm mt-1 animate-pulse">⚠️ Ce champ est obligatoire</p>' : ''}
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">👤 Nom <span class="text-red-500">*</span></label>
+                                <input type="text" name="nom" value="${formData.nom}" 
+                                    placeholder="Dupont" 
+                                    class="w-full p-4 border-2 rounded-xl focus:outline-none transition-all duration-300 easy-input ${
+                                        errors.nom ? 'border-red-500 bg-red-50 shake' : 'border-gray-200'
+                                    }" 
+                                    oninput="updateFormData('nom', this.value)" />
+                                ${errors.nom ? '<p class="text-red-500 text-sm mt-1 animate-pulse">⚠️ Ce champ est obligatoire</p>' : ''}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">📧 Email <span class="text-red-500">*</span></label>
+                            <input type="email" name="email" value="${formData.email}" 
+                                placeholder="jean.dupont@email.com" 
+                                class="w-full p-4 border-2 rounded-xl focus:outline-none transition-all duration-300 easy-input ${
+                                    errors.email ? 'border-red-500 bg-red-50 shake' : 'border-gray-200'
+                                }" 
+                                oninput="updateFormData('email', this.value)" />
+                            ${errors.email ? `<p class="text-red-500 text-sm mt-1 animate-pulse">⚠️ ${typeof errors.email === 'string' ? errors.email : 'Ce champ est obligatoire'}</p>` : ''}
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">📱 Téléphone <span class="text-red-500">*</span></label>
+                            <input type="tel" name="telephone" value="${formData.telephone}" 
+                                placeholder="06 12 34 56 78" 
+                                class="w-full p-4 border-2 rounded-xl focus:outline-none transition-all duration-300 easy-input ${
+                                    errors.telephone ? 'border-red-500 bg-red-50 shake' : 'border-gray-200'
+                                }" 
+                                oninput="updateFormData('telephone', this.value)" />
+                            ${errors.telephone ? `<p class="text-red-500 text-sm mt-1 animate-pulse">⚠️ ${typeof errors.telephone === 'string' ? errors.telephone : 'Ce champ est obligatoire'}</p>` : ''}
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">📍 Adresse complète <span class="text-red-500">*</span></label>
+                            <input type="text" name="adresse" value="${formData.adresse}" 
+                                placeholder="12 rue de la République" 
+                                class="w-full p-4 border-2 rounded-xl focus:outline-none transition-all duration-300 easy-input ${
+                                    errors.adresse ? 'border-red-500 bg-red-50 shake' : 'border-gray-200'
+                                }" 
+                                oninput="updateFormData('adresse', this.value)" />
+                            ${errors.adresse ? '<p class="text-red-500 text-sm mt-1 animate-pulse">⚠️ Ce champ est obligatoire</p>' : ''}
+                        </div>
+
+                        <div class="bg-gradient-to-br from-green-50 to-green-100 border-2 border-green-200 rounded-2xl p-6 transform hover:scale-105 transition-all duration-300">
+                            <h4 class="font-bold text-lg text-gray-800 mb-3">✅ Récapitulatif final</h4>
+                            <div class="space-y-2 text-sm">
+                                <p><strong>📍 Lieu :</strong> ${formData.codePostal} ${formData.ville}</p>
+                                <p><strong>🏠 Type :</strong> ${formData.typeLogement} - ${formData.surface}m²</p>
+                                <p><strong>📅 Date :</strong> ${formData.dateIntervention}</p>
+                                <p><strong>⏰ Heure :</strong> ${formData.heureIntervention}</p>
+                                ${formData.nbVitres ? '<p><strong>✨ Service :</strong> Nettoyage vitres inclus</p>' : ''}
+                                ${formData.shampouinage ? '<p><strong>🧼 Service :</strong> Shampouinage complet</p>' : ''}
+                            </div>
+                            <div class="mt-4 p-3 bg-blue-50 border-2 border-blue-200 rounded-xl">
+                                <p class="text-sm font-bold text-blue-800 text-center">
+                                    💰 <strong>Bénéficiez de 50% de réduction d'impôts</strong> ✅
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-6">
+                            <h4 class="font-bold text-lg text-gray-800 mb-3">📧 Envoi des informations</h4>
+                            <div class="space-y-2 text-sm">
+                                <p><strong>À :</strong> evanbfv15@gmail.com</p>
+                                <p><strong>Contenu :</strong> Tous les détails de la demande</p>
+                                <p class="text-blue-700 font-semibold">Un email sera préparé avec toutes les informations</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Initialisation
+        render();
+    </script>
+</body>
+</html>
